@@ -16,7 +16,7 @@ static MADMusic *song;
 static MADDriverRecPtr driver;
 static HWND edit;
 static int pat, row, chan, topRow, leftChan;
-static const int cellW=132, rowH=19, gutter=44, top=82;
+static const int cellW=132, rowH=19, gutter=44, top=103;
 static int dirty;
 
 static void message(HWND w,const char *s) { MessageBoxA(w,s,"PlayerPRO 2026",MB_OK|MB_ICONINFORMATION); }
@@ -104,7 +104,7 @@ static void paint(HWND w) {
     SetTextColor(dc,RGB(30,30,30));
     snprintf(b,sizeof b,"Pattern %03d   Row %03d   Track %03d   %s",pat,row,chan,dirty?"Modified":"");
     TextOutA(dc,8,61,b,(int)strlen(b));
-    if(!pattern()){TextOutA(dc,8,top,"Open an original PlayerPRO or tracker module.",44);EndPaint(w,&ps);return;}
+    if(!pattern()){TextOutA(dc,8,top,"Open an original PlayerPRO or tracker module.",(int)strlen("Open an original PlayerPRO or tracker module."));EndPaint(w,&ps);return;}
     for(int c=leftChan,x=gutter;x<r.right&&c<channels();++c,x+=cellW){
         snprintf(b,sizeof b,"Track %03d",c);TextOutA(dc,x,top-17,b,(int)strlen(b));
     }
@@ -149,7 +149,7 @@ static LRESULT CALLBACK window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
 int WINAPI WinMain(HINSTANCE inst,HINSTANCE previous,LPSTR cmd,int show) {
     char plugins[MAX_PATH];DWORD n=GetModuleFileNameA(NULL,plugins,MAX_PATH);
     if(!n||n>=MAX_PATH)return 1;
-    char *slash=strrchr(plugins,'\\');if(!slash||strlen(plugins)-(slash-plugins)+8>=MAX_PATH)return 1;
+    char *slash=strrchr(plugins,'\\');if(!slash)return 1;
     if((size_t)(slash-plugins)+9>=MAX_PATH)return 1;strcpy(slash+1,"Plugins");
     MADErr e=MADInitLibrary(plugins,&lib);
     if(e){error(NULL,"Cannot initialize PlayerPRO library",e);return 1;}
