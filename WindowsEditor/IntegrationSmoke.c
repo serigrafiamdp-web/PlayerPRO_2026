@@ -26,9 +26,9 @@ int main(void) {
     char type[5]={0},text[PP_CELL_WIDTH+1]; Cmd expected={0};
     REQUIRE(create_fixture());
     REQUIRE(MADInitLibrary("Plugins",&lib)==MADNoErr && lib);
-    REQUIRE(MADPlugAvailable(lib,"MOD"));
-    REQUIRE(MADPlugAvailable(lib,"XM"));
-    REQUIRE(MADPlugAvailable(lib,"IT"));
+    REQUIRE(MADPlugAvailable(lib,"MOD "));
+    REQUIRE(MADPlugAvailable(lib,"XM  "));
+    REQUIRE(MADPlugAvailable(lib,"IT  "));
     REQUIRE(MADMusicIdentifyCString(lib,type,"fixture.mod")==MADNoErr);
     REQUIRE(strcmp(type,"MOD ")==0 || strcmp(type,"MOD")==0);
     REQUIRE(MADLoadMusicFileCString(lib,&song,type,"fixture.mod")==MADNoErr);
