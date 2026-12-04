@@ -133,6 +133,11 @@ MADMusic* CreateFreeMADK()
 		free(music);
 		return NULL;
 	}
+	for (i = 0; i < MAXINSTRU; ++i) {
+		music->fid[i].firstSample = (short)(i * MAXSAMPLE);
+		music->fid[i].no = (MADByte)i;
+		music->fid[i].volFade = DEFAULT_VOLFADE;
+	}
 	// ******* PARTITION *********
 	
 	for (i = 0; i < MADI->numPat; i++) {
@@ -167,7 +172,11 @@ MADMusic* CreateFreeMADK()
 		music->partition[i] = NULL;
 	
 	music->sets = (FXSets*)calloc(sizeof(FXSets), MAXTRACK);
-	
+	if (!music->sets) {
+		for (i = 0; i < MADI->numPat; ++i) free(music->partition[i]);
+		free(music->fid); free(music->sample); free(MADI); free(music);
+		return NULL;
+	}
 	return music;
 }
 
