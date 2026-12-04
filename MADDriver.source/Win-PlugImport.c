@@ -59,7 +59,7 @@ MADErr TESTmain(MADFourChar order, char *AlienFileName, MADMusic *MadFile, MADIn
 MADErr CallImportPlug(MADLibrary*	inMADDriver,
 					 int			PlugNo,				// CODE ID
 					 MADFourChar	order,
-					 Ptr			AlienFile,
+					 char *			AlienFile,
 					 MADMusic		*theNewMAD,
 					 MADInfoRec		*info)
 {
@@ -212,7 +212,7 @@ MADErr PPIdentifyFile(MADLibrary* inMADDriver, char *type, char *AlienFile)
 	return MADCannotFindPlug;
 }
 
-Boolean	MADPlugAvailable(const MADLibrary* inMADDriver, const char *kindFile)
+bool	MADPlugAvailable(const MADLibrary* inMADDriver, const char *kindFile)
 {
 	int i;
 	
@@ -229,7 +229,7 @@ Boolean	MADPlugAvailable(const MADLibrary* inMADDriver, const char *kindFile)
 
 typedef MADErr (*PLUGFILLDLLFUNC)(PlugInfo*);
 
-Boolean LoadPlugLib(char *name, PlugInfo* plug)
+bool LoadPlugLib(char *name, PlugInfo* plug)
 {
 	PLUGFILLDLLFUNC	fpFuncAddress;
 	MADErr			err;
