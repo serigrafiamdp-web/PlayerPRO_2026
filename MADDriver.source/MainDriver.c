@@ -476,7 +476,7 @@ static void BuildAvailableDriverList()
 		BeOSSoundDriverBit |
 #endif
 #ifdef WIN32
-		DirectSound95NTBit | Wave95NTBit |
+		Wave95NTBit |
 #endif
 #ifdef _MAC_H
 		CoreAudioDriverBit |
@@ -983,18 +983,6 @@ MADErr MADCreateDriver(MADDriverSettings *DriverInitParam, MADLibrary *lib, MADD
 #endif
 			
 #ifdef WIN32
-		case DirectSound95NT:
-			if (!DirectSoundInit(MDriver))
-				theErr = MADUnknownErr;
-			if (theErr != MADNoErr) {
-				MADCloseEqualizer(MDriver);
-				MADDisposeReverb(MDriver);
-				MADDisposeDriverBuffer(MDriver);
-				free(MDriver);
-				return theErr;
-			}
-			break;
-			
 		case Wave95NT:
 			if (!W95_Init(MDriver))
 				theErr = MADUnknownErr;
@@ -1082,10 +1070,6 @@ MADErr MADDisposeDriver(MADDriverRec* MDriver)
 #endif
 			
 #ifdef WIN32
-		case DirectSound95NT:
-			DirectSoundClose(MDriver);
-			break;
-			
 		case Wave95NT:
 			W95_Exit(MDriver);
 			break;
@@ -2198,7 +2182,9 @@ MADErr MADReadMAD(MADMusic **music, UNFILE srcFile, MADInputType InPutType, CFRe
 			return theErr;
 		}
 		
+		#ifdef _MAC_H
 		if (InPutType != MADCFReadStreamType)
+#endif
 			ByteSwapPatHeader(&MDriver->partition[i]->header);
 		
 		if (MDriver->partition[i]->header.compMode == 'MAD1') {
@@ -2664,7 +2650,6 @@ MADErr MADMusicSaveCString(MADMusic *music, const char *cName, bool compressMAD)
 					MADBE16(&shortPtr[ll]);
 				}
 #else
-				short *shortPtr = (short*)dataCopy;
 				for (ll = 0; ll < inOutCount / 2; ll++) {
 					MADBE16(&shortPtr[ll]);
 				}
