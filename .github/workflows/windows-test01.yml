@@ -21,10 +21,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/Plugins | Out-Null
           $exe = @(Get-ChildItem build -Recurse -Filter PPPlay.exe)
+          $editor = @(Get-ChildItem build -Recurse -Filter PlayerPRO2026.exe)
           $dll = @(Get-ChildItem build -Recurse -Filter "PlayerPROCore*.dll")
           $plugins = @(Get-ChildItem build -Recurse -Filter "*.PLG")
-          if ($exe.Count -ne 1 -or $dll.Count -ne 1 -or $plugins.Count -eq 0) { throw "Expected player, core and plugins" }
+          if ($exe.Count -ne 1 -or $editor.Count -ne 1 -or $dll.Count -ne 1 -or $plugins.Count -eq 0) { throw "Expected player, core and plugins" }
           Copy-Item $exe[0].FullName dist/
+          Copy-Item $editor[0].FullName dist/
           Copy-Item $dll[0].FullName dist/
           $plugins | ForEach-Object { Copy-Item $_.FullName dist/Plugins/ }
           @'
@@ -42,6 +44,6 @@ jobs:
           Get-ChildItem dist -Recurse
       - uses: actions/upload-artifact@v4
         with:
-          name: PLAYERPRO_TEST01_WINDOWS_X64
+          name: PLAYERPRO2026_WINDOWS_X64
           path: dist/
           if-no-files-found: error
