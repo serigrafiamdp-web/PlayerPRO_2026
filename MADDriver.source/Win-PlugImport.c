@@ -31,14 +31,14 @@
 MADErr CheckMADFile(const char *name)
 {
 	UNFILE	refNum;
-	char	charl[20];
+	char	charl[20] = {0};
 	MADErr	err;
 	
 	refNum = iFileOpenRead(name);
 	if (!refNum)
 		return MADReadingErr;
 	else {
-		iRead(10, charl, refNum);
+		if (fread(charl, 1, 4, refNum) != 4) { iClose(refNum); return MADReadingErr; }
 		
 		if (charl[0] == 'M' &&
 			charl[1] == 'A' &&
@@ -170,6 +170,7 @@ MADErr PPImportFile(MADLibrary* inMADDriver, char *kindFile, char *AlienFile, MA
 			theErr = CallImportPlug(inMADDriver, i, MADPlugImport, AlienFile, *theNewMAD, &InfoRec);
 			if (theErr != MADNoErr) {
 				free(*theNewMAD);
+				*theNewMAD = NULL;
 			}
 			return theErr;
 		}
