@@ -13,3 +13,7 @@ set (PlayerPRO_VERSION_MICRO 0)
 add_subdirectory (MADDriver.source)
 add_subdirectory (Examples)
 
+
+if(WIN32)
+    add_subdirectory(WindowsEditor)
+endif()
