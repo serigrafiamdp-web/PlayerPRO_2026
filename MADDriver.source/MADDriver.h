@@ -9,7 +9,11 @@
 #ifndef PPMacho_MADDriver_h
 #define PPMacho_MADDriver_h
 
+#ifdef __APPLE__
 #include <PlayerPROCore/RDriver.h>
+#else
+#include "RDriver.h"
+#endif
 
 #ifdef WIN32
 #ifndef __DSOUND_INCLUDED__
