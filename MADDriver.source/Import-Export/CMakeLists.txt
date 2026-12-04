@@ -8,8 +8,10 @@ target_link_libraries(669 PlayerPROCore)
 add_library(AMF SHARED AMF/AMF.c)
 target_link_libraries(AMF PlayerPROCore)
 
-add_library(DMF SHARED DMF/DMF.c)
-target_link_libraries(DMF PlayerPROCore)
+if(NOT WIN32)
+    add_library(DMF SHARED DMF/DMF.c)
+    target_link_libraries(DMF PlayerPROCore)
+endif() # DMF contains unfinished IT parser and invalid nested flexible arrays
 
 add_library(IT SHARED IT/IT.c)
 target_link_libraries(IT PlayerPROCore)
@@ -49,5 +51,5 @@ target_link_libraries(XM PlayerPROCore)
 
 
 if(WIN32)
-    set_target_properties(669 AMF DMF IT MADfg MADH MADI MED MOD MTM OKTA S3M ULT UMX XM PROPERTIES PREFIX "" SUFFIX ".PLG")
+    set_target_properties(669 AMF IT MADfg MADH MADI MED MOD MTM OKTA S3M ULT UMX XM PROPERTIES PREFIX "" SUFFIX ".PLG")
 endif()
