@@ -1,5 +1,5 @@
 
-cmake_minimum_required (VERSION 2.6)
+cmake_minimum_required (VERSION 3.15)
 project (PlayerPRO)
 set (PlayerPRO_VERSION_MAJOR 6)
 set (PlayerPRO_VERSION_MINOR 0)
