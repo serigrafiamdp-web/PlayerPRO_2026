@@ -1,0 +1,47 @@
+name: TEST01 Windows native build
+on:
+  push:
+    branches: [windows-port]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure MSVC x64
+        shell: pwsh
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build engine, player and plugins
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+      - name: Assemble portable test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/Plugins | Out-Null
+          $exe = @(Get-ChildItem build -Recurse -Filter PPPlay.exe)
+          $dll = @(Get-ChildItem build -Recurse -Filter "PlayerPROCore*.dll")
+          $plugins = @(Get-ChildItem build -Recurse -Filter "*.PLG")
+          if ($exe.Count -ne 1 -or $dll.Count -ne 1 -or $plugins.Count -eq 0) { throw "Expected player, core and plugins" }
+          Copy-Item $exe[0].FullName dist/
+          Copy-Item $dll[0].FullName dist/
+          $plugins | ForEach-Object { Copy-Item $_.FullName dist/Plugins/ }
+          @'
+          @echo off
+          cd /d "%~dp0"
+          if "%~1"=="" (
+            echo Drag a MADK, XM or MOD file onto this BAT.
+            pause
+            exit /b 1
+          )
+          PPPlay.exe "%~f1"
+          pause
+          '@ | Set-Content dist/PLAY_TEST01.bat -Encoding ascii
+          Copy-Item README.md dist/
+          Get-ChildItem dist -Recurse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLAYERPRO_TEST01_WINDOWS_X64
+          path: dist/
+          if-no-files-found: error
