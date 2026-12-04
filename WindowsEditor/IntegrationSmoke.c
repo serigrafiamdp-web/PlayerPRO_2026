@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "PlayerPROCore.h"
 #include "CellText.h"
+#include "SongOps.h"
 
 #define REQUIRE(expr) do { if(!(expr)) { fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#expr); result=1; goto cleanup; } } while(0)
 static int create_fixture(void) {
@@ -21,8 +22,16 @@ static int create_fixture(void) {
     size_t n=fwrite(mod,1,sizeof mod,f);int status=fclose(f);
     return n==sizeof mod&&status==0;
 }
+static int create_wav(void){
+    unsigned char w[48]={
+        'R','I','F','F',40,0,0,0,'W','A','V','E',
+        'f','m','t',' ',16,0,0,0,1,0,1,0,0xAB,0x20,0,0,0xAB,0x20,0,0,1,0,8,0,
+        'd','a','t','a',4,0,0,0,0,128,255,128
+    };
+    FILE *f=fopen("fixture.wav","wb");if(!f)return 0;size_t n=fwrite(w,1,sizeof w,f);int status=fclose(f);return n==sizeof w&&!status;
+}
 int main(void) {
-    int result=0; MADLibrary *lib=NULL; MADMusic *song=NULL,*saved=NULL;
+    int result=0; MADLibrary *lib=NULL; MADMusic *song=NULL,*saved=NULL,*fresh=NULL,*created=NULL;
     char type[5]={0},text[PP_CELL_WIDTH+1]; Cmd expected={0};
     REQUIRE(create_fixture());
     REQUIRE(MADInitLibrary("Plugins",&lib)==MADNoErr && lib);
@@ -47,10 +56,30 @@ int main(void) {
     cell=GetMADCommand(0,0,saved->partition[0]);
     REQUIRE(cell && memcmp(cell,&expected,sizeof expected)==0);
     printf("PASS: plugin discovery, MOD import, edit and MADK round trip.\n");
+    REQUIRE(create_wav());
+    fresh=CreateFreeMADK();
+    REQUIRE(fresh&&fresh->header&&fresh->header->numPat==1&&fresh->sets);
+    REQUIRE(pp_append_pattern(fresh)==1);
+    REQUIRE(fresh->header->numPointers==2&&fresh->header->oPointers[1]==1);
+    REQUIRE(pp_import_wav(fresh,1,"fixture.wav"));
+    REQUIRE(!pp_import_wav(fresh,1,"fixture.wav"));
+    REQUIRE(fresh->fid[1].firstSample==MAXSAMPLE&&fresh->fid[1].numSamples==1);
+    REQUIRE(fresh->sample[MAXSAMPLE]->size==4&&fresh->sample[MAXSAMPLE]->c2spd==8363);
+    REQUIRE((unsigned char)fresh->sample[MAXSAMPLE]->data[0]==128&&(unsigned char)fresh->sample[MAXSAMPLE]->data[1]==0);
+    cell=GetMADCommand(7,2,fresh->partition[1]);REQUIRE(cell&&cell->note==255);
+    cell->ins=2;cell->note=48;
+    REQUIRE(MADMusicSaveCString(fresh,"new-song.madk",false)==MADNoErr);
+    REQUIRE(MADLoadMusicFileCString(lib,&created,"MADK","new-song.madk")==MADNoErr);
+    REQUIRE(created&&created->header->numPat==2&&created->header->numPointers==2&&created->header->oPointers[1]==1);
+    REQUIRE(created->fid[1].numSamples==1&&created->sample[MAXSAMPLE]&&created->sample[MAXSAMPLE]->size==4);
+    cell=GetMADCommand(7,2,created->partition[1]);REQUIRE(cell&&cell->note==48&&cell->ins==2);
+    printf("PASS: create song, append pattern, import PCM WAV and preserve new composition.\n");
 cleanup:
+    if(created)MADDisposeMusic(&created,NULL);
+    if(fresh)MADDisposeMusic(&fresh,NULL);
     if(saved)MADDisposeMusic(&saved,NULL);
     if(song)MADDisposeMusic(&song,NULL);
     if(lib)MADDisposeLibrary(lib);
-    remove("fixture.mod");remove("roundtrip.madk");
+    remove("fixture.mod");remove("roundtrip.madk");remove("fixture.wav");remove("new-song.madk");
     return result;
 }
