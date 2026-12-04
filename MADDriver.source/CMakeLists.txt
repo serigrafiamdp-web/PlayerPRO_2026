@@ -1,6 +1,6 @@
 set(SRCDIR "${CMAKE_CURRENT_SOURCE_DIR}")
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/Modules/")
-add_definitions(-DBUILDINGPPRO)
+
 
 #set(PlayerPRO_VERSION_MAJOR 2)
 #set(PlayerPRO_VERSION_MINOR 0)
@@ -62,7 +62,9 @@ if(WIN32)
     )
 endif(WIN32)
 
-find_package(PulseAudio)
+if(UNIX)
+    find_package(PulseAudio QUIET)
+endif()
 
 add_library(PlayerPROCore SHARED ${PPC_SRCs} ${PPC_Headers})
 
@@ -78,7 +80,13 @@ add_library(PlayerPROCore SHARED ${PPC_SRCs} ${PPC_Headers})
       OUTPUT_NAME "PlayerPROCore-${PlayerPRO_VERSION_MAJOR}")
   endif()
  set(_INSTALL_LIBS "PlayerPROCore" ${_INSTALL_LIBS})
-target_link_libraries(PlayerPROCore dl m)
+target_compile_definitions(PlayerPROCore PRIVATE BUILDINGPPRO)
+if(WIN32)
+    target_link_libraries(PlayerPROCore PRIVATE winmm)
+    set_target_properties(PlayerPROCore PROPERTIES ARCHIVE_OUTPUT_NAME PlayerPROCore)
+else()
+    target_link_libraries(PlayerPROCore PRIVATE ${CMAKE_DL_LIBS} m)
+endif()
 
 
 add_subdirectory(Import-Export)
