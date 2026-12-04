@@ -128,9 +128,7 @@ __private_extern MADErr closeESD(MADDriverRec *inMADDriver);
 #endif
 
 #ifdef WIN32
-__private_extern Boolean	DirectSoundInit(MADDriverRec* driver);
-__private_extern void	DirectSoundClose(MADDriverRec* driver);
-__private_extern Boolean	W95_Init(MADDriverRec* driver);
+__private_extern bool	W95_Init(MADDriverRec* driver);
 __private_extern void	W95_Exit(MADDriverRec* driver);
 #endif
 
