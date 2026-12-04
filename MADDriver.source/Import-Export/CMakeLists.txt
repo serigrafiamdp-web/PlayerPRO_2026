@@ -47,3 +47,7 @@ target_link_libraries(UMX PlayerPROCore)
 add_library(XM SHARED XM/XM.c)
 target_link_libraries(XM PlayerPROCore)
 
+
+if(WIN32)
+    set_target_properties(669 AMF DMF IT MADfg MADH MADI MED MOD MTM OKTA S3M ULT UMX XM PROPERTIES PREFIX "" SUFFIX ".PLG")
+endif()
