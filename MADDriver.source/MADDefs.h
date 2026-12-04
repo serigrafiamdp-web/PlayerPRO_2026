@@ -36,7 +36,7 @@
 #define __LITTLE_ENDIAN__ 1
 #endif
 
-#if __STDC_VERSION__ < 199901L && __cplusplus < 199711L
+#if !defined(_MSC_VER) && (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 199901L) && (!defined(__cplusplus) || __cplusplus < 199711L)
 #warning C99 minimum is required!
 #endif
 
