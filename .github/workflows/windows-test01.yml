@@ -42,6 +42,18 @@ jobs:
           '@ | Set-Content dist/PLAY_TEST01.bat -Encoding ascii
           Copy-Item README.md dist/
           Get-ChildItem dist -Recurse
+      - name: Verify module editing and save round trip
+        shell: pwsh
+        run: |
+          $smoke = @(Get-ChildItem build -Recurse -Filter IntegrationSmoke.exe)
+          if ($smoke.Count -ne 1) { throw "Missing integration test executable" }
+          Copy-Item $smoke[0].FullName dist/
+          Push-Location dist
+          try {
+            ./IntegrationSmoke.exe
+            if ($LASTEXITCODE -ne 0) { throw "Integration test failed" }
+          } finally { Pop-Location }
+          Remove-Item dist/IntegrationSmoke.exe
       - uses: actions/upload-artifact@v4
         with:
           name: PLAYERPRO2026_WINDOWS_X64
