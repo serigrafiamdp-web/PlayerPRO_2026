@@ -9,8 +9,9 @@
 #include <string.h>
 #include "PlayerPROCore.h"
 #include "CellText.h"
+#include "SongOps.h"
 
-enum { ID_OPEN=101, ID_SAVE, ID_PLAY, ID_STOP, ID_PREV, ID_NEXT, ID_APPLY, ID_EDIT };
+enum { ID_OPEN=101, ID_SAVE, ID_PLAY, ID_STOP, ID_PREV, ID_NEXT, ID_APPLY, ID_EDIT, ID_NEW, ID_ADD_PATTERN, ID_WAV };
 static MADLibrary *lib;
 static MADMusic *song;
 static MADDriverRecPtr driver;
@@ -18,6 +19,7 @@ static HWND edit;
 static int pat, row, chan, topRow, leftChan;
 static const int cellW=132, rowH=19, gutter=44, top=103;
 static int dirty;
+static int instrument=1, octave=4;
 
 static void message(HWND w,const char *s) { MessageBoxA(w,s,"PlayerPRO 2026",MB_OK|MB_ICONINFORMATION); }
 static void error(HWND w,const char *s,MADErr e) {
@@ -66,6 +68,27 @@ static void open_song(HWND w) {
     if(e||!next){if(next)MADDisposeMusic(&next,NULL);error(w,"Cannot load module",e);return;}
     release_song(); song=next; pat=row=chan=topRow=leftChan=0; refresh(w);
 }
+static void new_song(HWND w) {
+    if(!confirm_discard(w))return;
+    MADMusic *next=CreateFreeMADK();
+    if(!next){message(w,"Cannot allocate a new song.");return;}
+    release_song();song=next;pat=row=chan=topRow=leftChan=0;instrument=1;dirty=1;refresh(w);SetFocus(w);
+}
+static void append_pattern(HWND w) {
+    if(!song)return;stop();int id=pp_append_pattern(song);
+    if(id<0){message(w,"Cannot append pattern (pattern or order limit reached).");return;}
+    pat=id;row=topRow=0;dirty=1;refresh(w);SetFocus(w);
+}
+static void import_wav(HWND w) {
+    if(!song){message(w,"Create or open a song first.");return;}
+    int slot=-1;for(int i=0;i<MAXINSTRU;i++){if(!song->fid[i].numSamples&&!song->fid[i].name[0]){slot=i;break;}}
+    if(slot<0){message(w,"No empty instrument slots.");return;}
+    char path[MAX_PATH]={0};OPENFILENAMEA f={0};f.lStructSize=sizeof f;f.hwndOwner=w;f.lpstrFile=path;f.nMaxFile=MAX_PATH;
+    f.lpstrFilter="PCM WAV (*.wav)\0*.wav\0";f.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+    if(!GetOpenFileNameA(&f))return;stop();
+    if(!pp_import_wav(song,slot,path)){message(w,"Unsupported WAV. Use PCM 8 or 16 bit, mono/stereo, up to 65535 Hz.");return;}
+    instrument=slot+1;dirty=1;refresh(w);SetFocus(w);
+}
 static void save_song(HWND w) {
     char path[MAX_PATH]={0}; MADErr e;
     if(!song||!file_dialog(w,path,1))return;
@@ -91,6 +114,16 @@ static void apply(HWND w) {
     c->ins=(MADByte)ins;c->note=(MADByte)n;c->cmd=(MADEffectID)fx;c->arg=(MADByte)arg;c->vol=(MADByte)vol;
     song->hasChanged=true;dirty=1;refresh(w);SetFocus(w);
 }
+static int note_key(WPARAM key) {
+    const char *keys="ZSXDCVGBHNJM";for(int i=0;i<12;i++)if(key==(WPARAM)keys[i])return i;
+    keys="Q2W3ER5T6Y7U";for(int i=0;i<12;i++)if(key==(WPARAM)keys[i])return i+12;
+    return -1;
+}
+static void enter_note(HWND w,int offset) {
+    Cmd *c=selected();if(!c||octave*12+offset>=NUMBER_NOTES)return;stop();
+    c->ins=(MADByte)instrument;c->note=(MADByte)(octave*12+offset);song->hasChanged=true;dirty=1;
+    if(row+1<rows())row++;refresh(w);
+}
 static void change_pattern(HWND w,int d) {
     if(!song||!song->header)return;
     if(pat+d>=0&&pat+d<song->header->numPat){pat+=d;row=topRow=0;refresh(w);}
@@ -102,7 +135,7 @@ static void paint(HWND w) {
     PAINTSTRUCT ps; RECT r,cell; HDC dc=BeginPaint(w,&ps); char b[128],t[PP_CELL_WIDTH+1];
     GetClientRect(w,&r);SelectObject(dc,GetStockObject(ANSI_FIXED_FONT));SetBkMode(dc,TRANSPARENT);
     SetTextColor(dc,RGB(30,30,30));
-    snprintf(b,sizeof b,"Pattern %03d   Row %03d   Track %03d   %s",pat,row,chan,dirty?"Modified":"");
+    snprintf(b,sizeof b,"Pattern %03d   Row %03d   Track %03d   Instrument %03d   Octave %d   %s",pat,row,chan,instrument,octave,dirty?"Modified":"");
     TextOutA(dc,8,61,b,(int)strlen(b));
     if(!pattern()){TextOutA(dc,8,top,"Open an original PlayerPRO or tracker module.",(int)strlen("Open an original PlayerPRO or tracker module."));EndPaint(w,&ps);return;}
     for(int c=leftChan,x=gutter;x<r.right&&c<channels();++c,x+=cellW){
@@ -129,16 +162,23 @@ static LRESULT CALLBACK window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         button(w,"Open",ID_OPEN,8,66);button(w,"Save MADK",ID_SAVE,80,96);
         button(w,"Play",ID_PLAY,182,64);button(w,"Stop",ID_STOP,252,64);
         button(w,"< Pattern",ID_PREV,322,84);button(w,"Pattern >",ID_NEXT,412,84);
+        button(w,"New",ID_NEW,502,65);button(w,"+ Pattern",ID_ADD_PATTERN,573,86);button(w,"Import WAV",ID_WAV,665,104);
         CreateWindowA("STATIC","Ins Note FX Arg Vol",WS_CHILD|WS_VISIBLE,8,39,145,20,w,NULL,NULL,NULL);
         edit=CreateWindowExA(WS_EX_CLIENTEDGE,"EDIT","",WS_CHILD|WS_VISIBLE|ES_AUTOHSCROLL,158,36,225,23,w,(HMENU)(INT_PTR)ID_EDIT,NULL,NULL);
         button(w,"Apply cell",ID_APPLY,389,105);MoveWindow(GetDlgItem(w,ID_APPLY),389,36,105,23,TRUE);return 0;
     case WM_COMMAND:
-        switch(LOWORD(wp)){case ID_OPEN:open_song(w);break;case ID_SAVE:save_song(w);break;case ID_PLAY:play(w);break;case ID_STOP:stop();break;case ID_PREV:change_pattern(w,-1);break;case ID_NEXT:change_pattern(w,1);break;case ID_APPLY:apply(w);break;}return 0;
+        switch(LOWORD(wp)){case ID_NEW:new_song(w);break;case ID_ADD_PATTERN:append_pattern(w);break;case ID_WAV:import_wav(w);break;case ID_OPEN:open_song(w);break;case ID_SAVE:save_song(w);break;case ID_PLAY:play(w);break;case ID_STOP:stop();break;case ID_PREV:change_pattern(w,-1);break;case ID_NEXT:change_pattern(w,1);break;case ID_APPLY:apply(w);break;}return 0;
     case WM_LBUTTONDOWN: {
         int x=(short)LOWORD(lp),y=(short)HIWORD(lp);
         if(x>=gutter&&y>=top&&pattern()){chan=leftChan+(x-gutter)/cellW;row=topRow+(y-top)/rowH;refresh(w);SetFocus(w);}return 0;}
     case WM_MOUSEWHEEL:row-=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*3;refresh(w);return 0;
     case WM_KEYDOWN:
+        if(GetKeyState(VK_CONTROL)&0x8000){if(wp=='N'){new_song(w);return 0;}if(wp=='O'){open_song(w);return 0;}if(wp=='S'){save_song(w);return 0;}}
+        if(wp>=VK_F1&&wp<=VK_F8){octave=(int)(wp-VK_F1);refresh(w);return 0;}
+        if(wp==VK_ADD||wp==VK_SUBTRACT){instrument+=wp==VK_ADD?1:-1;if(instrument<1)instrument=1;if(instrument>255)instrument=255;refresh(w);return 0;}
+        if(wp==VK_DELETE&&selected()){stop();MADKillCmd(selected());song->hasChanged=true;dirty=1;refresh(w);return 0;}
+        if(wp==VK_SPACE){if(driver)stop();else play(w);return 0;}
+        if(!(GetKeyState(VK_CONTROL)&0x8000)&&note_key(wp)>=0){enter_note(w,note_key(wp));return 0;}
         switch(wp){case VK_UP:--row;break;case VK_DOWN:++row;break;case VK_LEFT:--chan;break;case VK_RIGHT:++chan;break;case VK_PRIOR:change_pattern(w,-1);return 0;case VK_NEXT:change_pattern(w,1);return 0;default:return DefWindowProcA(w,msg,wp,lp);}refresh(w);return 0;
     case WM_SIZE:if(edit)refresh(w);return 0;
     case WM_PAINT:paint(w);return 0;
