@@ -429,7 +429,7 @@ static MADErr MED_Load(char* theMED, long MEDSize, MADMusic *theMAD, MADDriverSe
 	uint32_t	sa[64];
 	InstrHdr	s;
 	int			inOutCount;
-	MADErr		iErr = noErr;
+	MADErr		iErr = MADNoErr;
 	
 	medInfo->theMEDRead = theMED;
 	
