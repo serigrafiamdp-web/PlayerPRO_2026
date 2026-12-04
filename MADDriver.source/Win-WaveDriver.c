@@ -227,7 +227,7 @@ void W95_PlayStop(MADDriverRec *WinMADDriver)
 	//#define DMODE_INTERP    4
 
 
-Boolean W95_Init(MADDriverRec *WinMADDriver)
+bool W95_Init(MADDriverRec *WinMADDriver)
 {
 	MMRESULT err;
 	PCMWAVEFORMAT wf;
