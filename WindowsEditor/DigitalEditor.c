@@ -10,8 +10,9 @@
 #include "PlayerPROCore.h"
 #include "CellText.h"
 #include "SongOps.h"
+#include "SampleEditor.h"
 
-enum { ID_OPEN=101, ID_SAVE, ID_PLAY, ID_STOP, ID_PREV, ID_NEXT, ID_APPLY, ID_EDIT, ID_NEW, ID_ADD_PATTERN, ID_WAV };
+enum { ID_OPEN=101, ID_SAVE, ID_PLAY, ID_STOP, ID_PREV, ID_NEXT, ID_APPLY, ID_EDIT, ID_NEW, ID_ADD_PATTERN, ID_WAV, ID_SAMPLE };
 static MADLibrary *lib;
 static MADMusic *song;
 static MADDriverRecPtr driver;
@@ -66,7 +67,7 @@ static void open_song(HWND w) {
     if(e){error(w,"Unrecognized module",e);return;}
     e=MADLoadMusicFileCString(lib,&next,type,path);
     if(e||!next){if(next)MADDisposeMusic(&next,NULL);error(w,"Cannot load module",e);return;}
-    release_song(); song=next; pat=row=chan=topRow=leftChan=0; refresh(w);
+    release_song(); song=next; pat=row=chan=topRow=leftChan=0; instrument=1;refresh(w);SetFocus(w);
 }
 static void new_song(HWND w) {
     if(!confirm_discard(w))return;
@@ -162,12 +163,12 @@ static LRESULT CALLBACK window_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         button(w,"Open",ID_OPEN,8,66);button(w,"Save MADK",ID_SAVE,80,96);
         button(w,"Play",ID_PLAY,182,64);button(w,"Stop",ID_STOP,252,64);
         button(w,"< Pattern",ID_PREV,322,84);button(w,"Pattern >",ID_NEXT,412,84);
-        button(w,"New",ID_NEW,502,65);button(w,"+ Pattern",ID_ADD_PATTERN,573,86);button(w,"Import WAV",ID_WAV,665,104);
+        button(w,"New",ID_NEW,502,65);button(w,"+ Pattern",ID_ADD_PATTERN,573,86);button(w,"Import WAV",ID_WAV,665,104);button(w,"Samples",ID_SAMPLE,775,94);
         CreateWindowA("STATIC","Ins Note FX Arg Vol",WS_CHILD|WS_VISIBLE,8,39,145,20,w,NULL,NULL,NULL);
         edit=CreateWindowExA(WS_EX_CLIENTEDGE,"EDIT","",WS_CHILD|WS_VISIBLE|ES_AUTOHSCROLL,158,36,225,23,w,(HMENU)(INT_PTR)ID_EDIT,NULL,NULL);
         button(w,"Apply cell",ID_APPLY,389,105);MoveWindow(GetDlgItem(w,ID_APPLY),389,36,105,23,TRUE);return 0;
     case WM_COMMAND:
-        switch(LOWORD(wp)){case ID_NEW:new_song(w);break;case ID_ADD_PATTERN:append_pattern(w);break;case ID_WAV:import_wav(w);break;case ID_OPEN:open_song(w);break;case ID_SAVE:save_song(w);break;case ID_PLAY:play(w);break;case ID_STOP:stop();break;case ID_PREV:change_pattern(w,-1);break;case ID_NEXT:change_pattern(w,1);break;case ID_APPLY:apply(w);break;}return 0;
+        switch(LOWORD(wp)){case ID_SAMPLE:if(song){stop();if(pp_sample_dialog(w,song,instrument-1))dirty=1;refresh(w);}SetFocus(w);break;case ID_NEW:new_song(w);break;case ID_ADD_PATTERN:append_pattern(w);break;case ID_WAV:import_wav(w);break;case ID_OPEN:open_song(w);break;case ID_SAVE:save_song(w);break;case ID_PLAY:play(w);break;case ID_STOP:stop();break;case ID_PREV:change_pattern(w,-1);break;case ID_NEXT:change_pattern(w,1);break;case ID_APPLY:apply(w);break;}return 0;
     case WM_LBUTTONDOWN: {
         int x=(short)LOWORD(lp),y=(short)HIWORD(lp);
         if(x>=gutter&&y>=top&&pattern()){chan=leftChan+(x-gutter)/cellW;row=topRow+(y-top)/rowH;refresh(w);SetFocus(w);}return 0;}
