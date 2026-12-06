@@ -5,6 +5,7 @@
 #include "PlayerPROCore.h"
 #include "CellText.h"
 #include "SongOps.h"
+#include "SampleOps.h"
 
 #define REQUIRE(expr) do { if(!(expr)) { fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#expr); result=1; goto cleanup; } } while(0)
 static int create_fixture(void) {
@@ -66,12 +67,25 @@ int main(void) {
     REQUIRE(fresh->fid[1].firstSample==MAXSAMPLE&&fresh->fid[1].numSamples==1);
     REQUIRE(fresh->sample[MAXSAMPLE]->size==4&&fresh->sample[MAXSAMPLE]->c2spd==8363);
     REQUIRE((unsigned char)fresh->sample[MAXSAMPLE]->data[0]==128&&(unsigned char)fresh->sample[MAXSAMPLE]->data[1]==0);
+    sData *sample=pp_get_sample(fresh,1,0);
+    REQUIRE(sample&&pp_frame_count(sample)==4&&pp_pcm_value(sample,0,0)==-32768);
+    REQUIRE(pp_pcm_value(sample,2,0)==32512);
+    REQUIRE(!pp_sample_settings(fresh,1,0,9000,40,3,2,1,"Bad","Bad"));
+    REQUIRE(sample->c2spd==8363&&sample->loopSize==0);
+    REQUIRE(pp_sample_settings(fresh,1,0,11025,48,1,4,2,"Loop sample","Loop instrument"));
+    REQUIRE(sample->loopBeg==1&&sample->loopSize==3&&sample->loopType==MADLoopTypePingPong);
+    { unsigned char stereo16[]={0,128,255,127,0,0,0,64};sData v={0};v.amp=16;v.stereo=MADTrue;v.size=8;v.data=(char*)stereo16;
+      REQUIRE(pp_frame_count(&v)==2&&pp_pcm_value(&v,0,0)==-32768&&pp_pcm_value(&v,0,1)==32767&&pp_pcm_value(&v,1,1)==16384); }
     cell=GetMADCommand(7,2,fresh->partition[1]);REQUIRE(cell&&cell->note==255);
     cell->ins=2;cell->note=48;
     REQUIRE(MADMusicSaveCString(fresh,"new-song.madk",false)==MADNoErr);
     REQUIRE(MADLoadMusicFileCString(lib,&created,"MADK","new-song.madk")==MADNoErr);
     REQUIRE(created&&created->header->numPat==2&&created->header->numPointers==2&&created->header->oPointers[1]==1);
     REQUIRE(created->fid[1].numSamples==1&&created->sample[MAXSAMPLE]&&created->sample[MAXSAMPLE]->size==4);
+    sample=pp_get_sample(created,1,0);
+    REQUIRE(sample&&sample->c2spd==11025&&sample->vol==48&&sample->loopBeg==1&&sample->loopSize==3&&sample->loopType==MADLoopTypePingPong);
+    REQUIRE(!strcmp(sample->name,"Loop sample")&&!strcmp(created->fid[1].name,"Loop instrument"));
+    printf("PASS: sample waveform decoding, loop settings and instrument metadata round trip.\n");
     cell=GetMADCommand(7,2,created->partition[1]);REQUIRE(cell&&cell->note==48&&cell->ins==2);
     printf("PASS: create song, append pattern, import PCM WAV and preserve new composition.\n");
 cleanup:
