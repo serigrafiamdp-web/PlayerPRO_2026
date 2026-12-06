@@ -27,7 +27,7 @@ static int pp_pcm_value(const sData *s,int frame,int channel) {
 static int pp_sample_settings(MADMusic *m,int slot,int index,int rate,int vol,int start,int end,int mode,const char *name,const char *instrument_name) {
     sData *s=pp_get_sample(m,slot,index);int n=pp_frame_count(s),b=pp_frame_bytes(s);
     if(!n||rate<1000||rate>65535||vol<0||vol>64||mode<0||mode>2||!name||!instrument_name)return 0;
-    if(mode&&(start<0||end>n||end-start<2))return 0;
+    if(mode&&(start<0||end>n||end<=start||end-start<2))return 0;
     /* Validate all values before touching the song. */
     s->c2spd=(unsigned short)rate;s->vol=(MADByte)vol;
     s->loopBeg=mode?start*b:0;s->loopSize=mode?(end-start)*b:0;
